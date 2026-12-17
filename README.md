@@ -11,7 +11,8 @@ baselines, logistic regression, random forest, gradient boosting, kernel SVM
 (neural network as fallback). Main metric: ROC-AUC; also accuracy, precision /
 recall for the hit class and the confusion matrix.
 
-**W&B project:** _TODO: add public link_
+**W&B project:** [aau-aiml-project/spotify-hit-prediction](https://forge.coreweave.com/wandb/aau-aiml-project/spotify-hit-prediction)
+(repo default, set in `src/hitpred/tracking.py` and each config's `wandb` block)
 
 ## Setup
 
@@ -42,9 +43,37 @@ bash scripts/download_data.sh
 4. **Evaluation:** ROC-AUC, accuracy, precision/recall, confusion matrix,
    model comparison on identical CV folds, feature importance.
 
+Check the pipeline invariants and the baseline numbers:
+
+```bash
+uv run pytest
+```
+
 ## Training
 
-_TODO_
+One W&B run per seed in the config: 5-fold CV on the training split (logged as
+`cv/*_mean`, `cv/*_std`), then refit on the full training split and evaluate on
+train and test (`train/*`, `test/*`, ROC curve, confusion matrix).
+
+```bash
+uv run python train.py --config configs/baseline_mean.yaml
+```
+
+`--seed 1 2` / `--split out_of_time` override the config, `--no-wandb` skips
+logging, `WANDB_MODE=offline` logs locally.
+
+W&B run layout: `job_type` = stage (baseline / tuning / final),
+`group` = configuration (its seeds are aggregated), `name` = group + seed.
+
+## Results (random split, test set, n = 8,107)
+
+| Model | ROC-AUC | Accuracy | MSE (Brier) | Precision (hit) | Recall (hit) |
+|---|---|---|---|---|---|
+| Mean (training hit rate) | 0.500 | 0.506 | 0.250 | 0.000 | 0.000 |
+
+The mean baseline predicts p(hit) = 0.494 (training hit rate after
+de-duplication) for every track, so with threshold 0.5 it labels everything a
+flop: majority-class accuracy, zero hit recall.
 
 ## Reproducing results
 
@@ -55,6 +84,7 @@ _TODO: which command produces which table / figure of the report._
 ```
 configs/         one YAML per experiment (baselines, models, splits)
 sweeps/          W&B sweep definitions (tuning)
+tests/           pipeline invariants + baseline regression test
 scripts/         data download and helper scripts
 src/hitpred/     data cleaning, splits, features, models, metrics, tracking
 notebooks/       EDA

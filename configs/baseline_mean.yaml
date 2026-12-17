@@ -1,0 +1,9 @@
+# Baseline: predict the training hit rate for every track (MSE-optimal constant)
+model: mean
+stage: baseline
+split: random       # random (grouped by artist) | out_of_time (test = 2010s)
+seeds: [0]          # deterministic, one seed is enough
+threshold: 0.5
+wandb:
+  entity: aau-aiml-project
+  project: spotify-hit-prediction
